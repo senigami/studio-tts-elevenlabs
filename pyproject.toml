@@ -5,7 +5,7 @@
 
 [project]
 name = "studio-plugin-tts-elevenlabs"
-version = "1.0.0"
+version = "1.0.1"
 description = "ElevenLabs cloud TTS engine plugin for Audiobook Studio"
 readme = "README.md"
 license = { text = "MIT" }

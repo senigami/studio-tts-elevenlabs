@@ -7,7 +7,7 @@
   "event_envelope_version": "1.0",
   "engine_id": "elevenlabs",
   "display_name": "ElevenLabs",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "min_studio": "2.0.0",
   "entry_class": "interface:ElevenLabsPlugin",
   "app_adapter_class": "ElevenLabsVoiceEngine",
@@ -52,7 +52,7 @@
     "git_url": "https://github.com/senigami/studio-tts-elevenlabs.git",
     "topic": "audiobook-studio-tts",
     "pin_ref": null,
-    "official": false
+    "official": true
   },
   "test_text": "Hello, this is a verification test of the ElevenLabs synthesis engine."
 }
