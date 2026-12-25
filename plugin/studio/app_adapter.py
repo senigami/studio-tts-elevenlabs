@@ -48,12 +48,6 @@ class ElevenLabsVoiceEngine:
         """Empty by design: settings are owned by the TTS Server's settings store."""
         return {}
 
-    def validate_environment(self) -> None:
-        raise NotImplementedError("ElevenLabs readiness is reported by the TTS Server, not validate_environment().")
-
-    def build_voice_asset(self, request: dict[str, object]) -> dict[str, object]:
-        raise NotImplementedError("ElevenLabs voices are chosen from the account's voice list, not built.")
-
     def validate_request(self, request: dict[str, object]) -> None:
         if not isinstance(request, dict):
             raise EngineRequestError("ElevenLabs requests must be provided as a mapping.")
