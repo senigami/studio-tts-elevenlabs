@@ -106,3 +106,28 @@ def test_a_passed_test_learns_that_the_key_has_no_v4(api, mp3_bytes, monkeypatch
 
 def test_an_unreadable_model_list_keeps_v4_offered(api, mp3_bytes, monkeypatch, tmp_path):
     assert "eleven_v4" in _verified_models(api, mp3_bytes, monkeypatch, tmp_path, httpx.Response(500, json={}))
+
+
+def _restart():
+    from tts_engines.tts_elevenlabs.plugin.core import implementation as impl
+
+    impl.forget_models()
+    return ElevenLabsPlugin()
+
+
+def _offered(plugin):
+    return plugin.settings_schema()["properties"]["model"]["enum"]
+
+
+def test_the_learned_model_list_survives_a_restart_until_the_key_changes(api, mp3_bytes, monkeypatch, tmp_path, _private_data_dir):
+    listed = httpx.Response(200, json=[{"model_id": "eleven_multilingual_v2", "can_do_text_to_speech": True}])
+    _verified_models(api, mp3_bytes, monkeypatch, tmp_path, listed)
+
+    plugin = _restart()
+    plugin.check_env(settings={"elevenlabs_api_key": SECRET_KEY})
+    assert _offered(plugin) == ["eleven_multilingual_v2"]
+    assert not any(SECRET_KEY in f.read_text() for f in _private_data_dir.iterdir())
+
+    plugin.check_env(settings={"elevenlabs_api_key": "sk_another"})
+    assert "eleven_v4" in _offered(plugin)
+    assert "eleven_v4" in _offered(_restart())

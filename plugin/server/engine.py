@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from studio_plugin_sdk import StudioTTSEngine, TTSRequest, TTSResult, VerificationResult
+from studio_plugin_sdk.plugin_utils import get_plugin_ctx
 
 from ..core import implementation as core
 
@@ -29,6 +30,47 @@ def _wav_seconds(path: Path) -> float | None:
             return w.getnframes() / float(w.getframerate())
     except (wave.Error, OSError, EOFError):
         return None
+
+
+def _models_file() -> Path | None:
+    try:
+        return Path(get_plugin_ctx("elevenlabs").get_plugin_data_dir()) / "models.json"
+    except Exception:
+        # No host to ask (a bare clone): the list then lasts only as long as the process.
+        return None
+
+
+def _save_models() -> None:
+    """Model ids and request limits only: nothing about the key is written."""
+    path = _models_file()
+    if path is None:
+        return
+    try:
+        path.write_text(json.dumps(core.learned_models()), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _restore_models() -> None:
+    path = _models_file()
+    if path is None or core.known_model_ids():
+        return
+    try:
+        saved = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    core.restore_models(saved)
+
+
+def _drop_models() -> None:
+    core.forget_models()
+    path = _models_file()
+    if path is None:
+        return
+    try:
+        path.unlink(missing_ok=True)
+    except OSError:
+        pass
 
 
 def _line_performance(req: TTSRequest) -> dict[str, Any] | None:
@@ -49,9 +91,17 @@ class ElevenLabsPlugin(StudioTTSEngine):
         }
 
     def check_env(self, settings: dict[str, Any] | None = None) -> tuple[bool, str]:
+        if settings is not None:
+            self._forget_models_of_another_key(core.resolve_api_key(settings))
         if not core.resolve_api_key(settings):
             return False, "ElevenLabs needs an API key in engine settings."
         return True, "OK"
+
+    def _forget_models_of_another_key(self, api_key: str | None) -> None:
+        # Held in memory only. The host checks the saved key at load and after each change.
+        if hasattr(self, "_seen_key") and self._seen_key != api_key:
+            _drop_models()
+        self._seen_key = api_key
 
     def check_request(self, req: TTSRequest) -> tuple[bool, str]:
         if not req.text or not req.text.strip():
@@ -76,6 +126,7 @@ class ElevenLabsPlugin(StudioTTSEngine):
             schema = json.loads((_PLUGIN_ROOT / "settings_schema.json").read_text(encoding="utf-8"))
         except Exception:
             return {"type": "object", "properties": {}}
+        _restore_models()
         models = core.known_model_ids()
         model_prop = schema.get("properties", {}).get("model")
         if models and model_prop is not None:
@@ -100,6 +151,7 @@ class ElevenLabsPlugin(StudioTTSEngine):
             os.close(fd)
             temp_wav = render_path = Path(tmp)
 
+        _restore_models()
         try:
             rc = core.elevenlabs_generate(
                 req.text.strip(),
@@ -132,6 +184,7 @@ class ElevenLabsPlugin(StudioTTSEngine):
             return VerificationResult(ok=False, message=str(exc))
         try:
             core.fetch_models(api_key)
+            _save_models()
         except core.ElevenLabsError:
             # The model list only sharpens the settings picker and the request size limit.
             pass
@@ -179,6 +232,7 @@ class ElevenLabsPlugin(StudioTTSEngine):
         try:
             # Studio's Verify ends up here, so this is where the key's models are learned.
             core.fetch_models(core.resolve_api_key(settings) or "")
+            _save_models()
         except core.ElevenLabsError:
             # An unreadable list leaves the built-in one, so no model is hidden by a passing fault.
             pass

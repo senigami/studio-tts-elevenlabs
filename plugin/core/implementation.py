@@ -178,6 +178,19 @@ def known_model_ids() -> list[str]:
     return list(_model_limits)
 
 
+def learned_models() -> dict[str, Optional[int]]:
+    return dict(_model_limits)
+
+
+def restore_models(saved: Any) -> None:
+    """Takes back a saved list, ignoring anything that is not shaped like one."""
+    if not isinstance(saved, dict):
+        return
+    for model, limit in saved.items():
+        if _MODEL_ID_RE.match(str(model)):
+            _model_limits[str(model)] = limit if isinstance(limit, int) and limit > 0 else None
+
+
 def fetch_models(api_key: str) -> list[str]:
     """Learn which models the key can speak with and each one's request size limit."""
     response = _request("GET", "/v1/models", api_key=api_key)
