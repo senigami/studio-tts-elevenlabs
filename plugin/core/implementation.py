@@ -180,7 +180,11 @@ def known_model_ids() -> list[str]:
 
 def fetch_models(api_key: str) -> list[str]:
     """Learn which models the key can speak with and each one's request size limit."""
-    data = _request("GET", "/v1/models", api_key=api_key).json()
+    response = _request("GET", "/v1/models", api_key=api_key)
+    try:
+        data = response.json()
+    except ValueError as exc:
+        raise ElevenLabsError("ElevenLabs sent a model list that could not be read.") from exc
     found: dict[str, Optional[int]] = {}
     for item in data if isinstance(data, list) else []:
         if not isinstance(item, dict) or not item.get("model_id") or item.get("can_do_text_to_speech") is False:
