@@ -31,6 +31,13 @@ def _wav_seconds(path: Path) -> float | None:
         return None
 
 
+def _line_performance(req: TTSRequest) -> dict[str, Any] | None:
+    # A cue directs one line, so a script of several lines has no single cue to apply.
+    if not req.script or len(req.script) != 1:
+        return None
+    return req.script[0].get("performance")
+
+
 class ElevenLabsPlugin(StudioTTSEngine):
     """ElevenLabs cloud speech synthesis plugin for Audiobook Studio."""
 
@@ -100,6 +107,7 @@ class ElevenLabsPlugin(StudioTTSEngine):
                 voice_id=req.settings.get("voice_asset_id"),
                 settings=req.settings,
                 cancel_check=req.cancel_check,
+                performance=_line_performance(req),
             )
             if rc != 0:
                 return TTSResult(ok=False, error="cancelled")

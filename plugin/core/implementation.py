@@ -19,6 +19,8 @@ from typing import Any, Callable, Optional
 
 import httpx
 
+from .cues import cue_tags
+
 logger = logging.getLogger(__name__)
 
 API_BASE = "https://api.elevenlabs.io"
@@ -347,6 +349,7 @@ def elevenlabs_generate(
     settings: Optional[dict[str, Any]] = None,
     on_output: Optional[Callable[[str], None]] = None,
     cancel_check: Optional[Callable[[], bool]] = None,
+    performance: Optional[dict[str, Any]] = None,
 ) -> int:
     """Write ``text`` spoken by ``voice_id`` to ``out_wav``. Returns 1 when cancelled, else 0."""
     on_output = on_output or _noop_output
@@ -357,7 +360,14 @@ def elevenlabs_generate(
         raise ElevenLabsError("Missing ElevenLabs API key. Save elevenlabs_api_key in engine settings.")
     voice = validate_voice_id(voice_id)
     model = resolve_model(settings)
-    chunks = split_text(text, chunk_limit(model))
+    before, tags, after = cue_tags(performance, model)
+    # Tags count toward the request limit, so the words get what is left.
+    overhead = sum(len(t) + 1 for t in (before, tags, after) if t)
+    chunks = split_text(text, max(chunk_limit(model) - overhead, 1))
+    chunks = [" ".join(p for p in (tags, chunk) if p) for chunk in chunks]
+    # A pause belongs to the line's ends, not to every part of it.
+    chunks[0] = " ".join(p for p in (before, chunks[0]) if p)
+    chunks[-1] = " ".join(p for p in (chunks[-1], after) if p)
 
     out_wav.parent.mkdir(parents=True, exist_ok=True)
     on_output(f"Submitting {len(chunks)} ElevenLabs request(s) using model '{model}'.\n")
