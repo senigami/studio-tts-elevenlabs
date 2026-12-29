@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 # Only these models read square-bracket tags; every other one would speak them.
-CUE_MODELS = ("eleven_v4", "eleven_v3")
+CUE_MODELS = ("eleven_v4", "eleven_v4_turbo", "eleven_v3")
 
 _TAGS = {
     "volume": {"whisper": "whispers", "soft": "softly", "loud": "loudly", "shout": "shouting"},

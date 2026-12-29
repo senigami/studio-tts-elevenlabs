@@ -38,7 +38,7 @@
     "supports_break": true,
     "cue_models": {
       "setting": "model",
-      "values": ["eleven_v4", "eleven_v3"],
+      "values": ["eleven_v4", "eleven_v4_turbo", "eleven_v3"],
       "recommended": "eleven_v4",
       "recommended_label": "Eleven v4",
       "labels": {

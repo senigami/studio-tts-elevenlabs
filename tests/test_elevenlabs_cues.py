@@ -26,7 +26,7 @@ def _sent(api, mp3_bytes, tmp_path, performance, model="eleven_v4", text="Did yo
     return [json.loads(c.content) for c in api.to("POST", f"/v1/text-to-speech/{VOICE}")]
 
 
-@pytest.mark.parametrize("model", ["eleven_v4", "eleven_v3"])
+@pytest.mark.parametrize("model", ["eleven_v4", "eleven_v4_turbo", "eleven_v3"])
 @pytest.mark.parametrize(
     "performance,tag",
     [
