@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import json
 
+import httpx
 import pytest
-from elevenlabs_test_fakes import SECRET_KEY, audio_response
+from elevenlabs_test_fakes import SECRET_KEY, audio_response, plugin_dir
 
 from studio_plugin_sdk import TTSRequest
 from tts_engines.tts_elevenlabs.plugin.server.engine import ElevenLabsPlugin
@@ -70,3 +71,38 @@ def test_a_split_line_carries_its_tags_on_every_part_within_the_limit(api, mp3_b
     assert sent[0].startswith("[short pause] [whispers] ")
     assert all(t.startswith("[whispers] ") for t in sent[1:])
     assert sent[-1].endswith(" [long pause]") and not any("pause]" in t for t in sent[1:-1])
+
+
+@pytest.mark.parametrize("pace,tag", [("0.9x", "[slowly] "), ("90%", "[slowly] "), ("-10%", "[slowly] "), ("1.2", "[quickly] "), ("+10%", "[quickly] "), ("1x", "")])
+def test_a_typed_pace_number_is_sent_as_slowly_or_quickly(api, mp3_bytes, tmp_path, pace, tag):
+    (body,) = _sent(api, mp3_bytes, tmp_path, {"delivery": {"pace": pace}}, text="Hi.")
+    assert body["text"] == f"{tag}Hi."
+
+
+def _verified_models(api, mp3_bytes, monkeypatch, tmp_path, models_response):
+    from tts_engines.tts_elevenlabs.plugin.server import engine as server_engine
+
+    monkeypatch.setattr(server_engine, "_PLUGIN_ROOT", tmp_path)
+    (tmp_path / "settings_schema.json").write_text((plugin_dir() / "settings_schema.json").read_text())
+
+    def handler(request):
+        if request.url.path == "/v2/voices":
+            return httpx.Response(200, json={"voices": [{"voice_id": VOICE, "name": "A", "category": "premade"}]})
+        if request.url.path == "/v1/models":
+            return models_response
+        return audio_response(mp3_bytes)
+
+    api.handler = handler
+    plugin = ElevenLabsPlugin()
+    result = plugin.run_test(settings={"elevenlabs_api_key": SECRET_KEY})
+    assert result.ok, result.message
+    return plugin.settings_schema()["properties"]["model"]["enum"]
+
+
+def test_a_passed_test_learns_that_the_key_has_no_v4(api, mp3_bytes, monkeypatch, tmp_path):
+    listed = httpx.Response(200, json=[{"model_id": "eleven_multilingual_v2", "can_do_text_to_speech": True}])
+    assert _verified_models(api, mp3_bytes, monkeypatch, tmp_path, listed) == ["eleven_multilingual_v2"]
+
+
+def test_an_unreadable_model_list_keeps_v4_offered(api, mp3_bytes, monkeypatch, tmp_path):
+    assert "eleven_v4" in _verified_models(api, mp3_bytes, monkeypatch, tmp_path, httpx.Response(500, json={}))

@@ -36,12 +36,16 @@
     "supports_emotion_style": true,
     "supports_prosody": true,
     "supports_break": true,
+    "cue_unsupported": ["pitch", "volume_number", "emotion_number"],
     "cue_models": {
       "setting": "model",
       "values": ["eleven_v4", "eleven_v4_turbo", "eleven_v3"],
       "recommended": "eleven_v4",
       "recommended_label": "Eleven v4",
       "labels": {
+        "eleven_v4": "Eleven v4",
+        "eleven_v4_turbo": "Eleven v4 Turbo",
+        "eleven_v3": "Eleven v3",
         "eleven_multilingual_v2": "Multilingual v2",
         "eleven_turbo_v2_5": "Turbo v2.5",
         "eleven_flash_v2_5": "Flash v2.5"

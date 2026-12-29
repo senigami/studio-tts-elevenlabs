@@ -176,6 +176,12 @@ class ElevenLabsPlugin(StudioTTSEngine):
         )
         if not result.ok:
             return VerificationResult(ok=False, message=f"Test failed: {result.error}")
+        try:
+            # Studio's Verify ends up here, so this is where the key's models are learned.
+            core.fetch_models(core.resolve_api_key(settings) or "")
+        except core.ElevenLabsError:
+            # An unreadable list leaves the built-in one, so no model is hidden by a passing fault.
+            pass
         return VerificationResult(ok=True, message=f"Test passed with the voice '{voice['name']}'. Output: {output_path.name}")
 
     def list_voices(self, settings: dict[str, Any]) -> list[dict[str, Any]]:

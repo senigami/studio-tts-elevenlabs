@@ -34,6 +34,21 @@ def _tag(kind: str, value: Any) -> str:
     return f"[{cleaned}]" if cleaned else ""
 
 
+def _pace_tag(value: Any) -> str:
+    """A typed speed such as 0.9x, 90% or +10% reads as slowly or quickly."""
+    raw = str(value or "").strip()
+    number = raw.rstrip("xX%").strip()
+    try:
+        speed = float(number)
+    except ValueError:
+        return _tag("pace", raw)
+    if raw.endswith("%"):
+        speed = 1 + speed / 100 if number[:1] in "+-" else speed / 100
+    if speed == 1:
+        return ""
+    return "[slowly]" if speed < 1 else "[quickly]"
+
+
 def _pause(ms: Any) -> str:
     if not isinstance(ms, (int, float)) or ms <= 0:
         return ""
@@ -50,7 +65,7 @@ def cue_tags(performance: Optional[dict[str, Any]], model: str) -> tuple[str, st
     tags = [
         _tag("volume", delivery.get("volume")),
         _tag("emotion", emotion.get("primary")),
-        _tag("pace", delivery.get("pace")),
+        _pace_tag(delivery.get("pace")),
         f"[{note}]" if note else "",
     ]
     return _pause(delivery.get("pause_before_ms")), " ".join(t for t in tags if t), _pause(delivery.get("pause_after_ms"))
