@@ -73,6 +73,20 @@ def _drop_models() -> None:
         pass
 
 
+def _saved_key() -> str | None:
+    """The key in the settings the host has saved, or None when that cannot be told."""
+    models = _models_file()
+    if models is None:
+        return None
+    try:
+        saved = json.loads(models.with_name("settings.json").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        saved = {}
+    except (OSError, ValueError):
+        return None
+    return core.resolve_api_key(saved) or ""
+
+
 def _line_performance(req: TTSRequest) -> dict[str, Any] | None:
     # A cue directs one line, so a script of several lines has no single cue to apply.
     if not req.script or len(req.script) != 1:
@@ -91,17 +105,19 @@ class ElevenLabsPlugin(StudioTTSEngine):
         }
 
     def check_env(self, settings: dict[str, Any] | None = None) -> tuple[bool, str]:
-        if settings is not None:
-            self._forget_models_of_another_key(core.resolve_api_key(settings))
+        self._forget_models_of_another_key()
         if not core.resolve_api_key(settings):
             return False, "ElevenLabs needs an API key in engine settings."
         return True, "OK"
 
-    def _forget_models_of_another_key(self, api_key: str | None) -> None:
-        # Held in memory only. The host checks the saved key at load and after each change.
-        if hasattr(self, "_seen_key") and self._seen_key != api_key:
+    def _forget_models_of_another_key(self) -> None:
+        # Judged on the saved key: the host also asks about keys it then refuses to save.
+        key = _saved_key()
+        if key is None:
+            return
+        if hasattr(self, "_seen_key") and self._seen_key != key:
             _drop_models()
-        self._seen_key = api_key
+        self._seen_key = key
 
     def check_request(self, req: TTSRequest) -> tuple[bool, str]:
         if not req.text or not req.text.strip():
@@ -126,6 +142,7 @@ class ElevenLabsPlugin(StudioTTSEngine):
             schema = json.loads((_PLUGIN_ROOT / "settings_schema.json").read_text(encoding="utf-8"))
         except Exception:
             return {"type": "object", "properties": {}}
+        self._forget_models_of_another_key()
         _restore_models()
         models = core.known_model_ids()
         model_prop = schema.get("properties", {}).get("model")
@@ -175,6 +192,7 @@ class ElevenLabsPlugin(StudioTTSEngine):
 
     def verify(self, req: TTSRequest) -> VerificationResult:
         """Check the key against the account and report the characters left."""
+        self._forget_models_of_another_key()
         api_key = core.resolve_api_key(req.settings)
         if not api_key:
             return VerificationResult(ok=False, message="ElevenLabs needs an API key in engine settings.")
@@ -202,6 +220,7 @@ class ElevenLabsPlugin(StudioTTSEngine):
     def run_test(self, settings: dict[str, Any] | None = None) -> VerificationResult:
         """Speak one short line with the account's first premade voice; no sample file involved."""
         settings = settings or {}
+        self._forget_models_of_another_key()
         ok, msg = self.check_env(settings=settings)
         if not ok:
             return VerificationResult(ok=False, message=msg)

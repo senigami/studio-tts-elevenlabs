@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import unicodedata
 
 import httpx
 import pytest
@@ -108,6 +109,11 @@ def test_an_unreadable_model_list_keeps_v4_offered(api, mp3_bytes, monkeypatch, 
     assert "eleven_v4" in _verified_models(api, mp3_bytes, monkeypatch, tmp_path, httpx.Response(500, json={}))
 
 
+def _save_key(data_dir, key):
+    """What the host writes when a settings save goes through."""
+    (data_dir / "settings.json").write_text(json.dumps({"elevenlabs_api_key": key}))
+
+
 def _restart():
     from tts_engines.tts_elevenlabs.plugin.core import implementation as impl
 
@@ -123,11 +129,33 @@ def test_the_learned_model_list_survives_a_restart_until_the_key_changes(api, mp
     listed = httpx.Response(200, json=[{"model_id": "eleven_multilingual_v2", "can_do_text_to_speech": True}])
     _verified_models(api, mp3_bytes, monkeypatch, tmp_path, listed)
 
+    assert not any(SECRET_KEY in f.read_text() for f in _private_data_dir.iterdir())
+    _save_key(_private_data_dir, SECRET_KEY)
     plugin = _restart()
     plugin.check_env(settings={"elevenlabs_api_key": SECRET_KEY})
     assert _offered(plugin) == ["eleven_multilingual_v2"]
-    assert not any(SECRET_KEY in f.read_text() for f in _private_data_dir.iterdir())
 
+    # The host asks about a new key before saving it, and may then refuse the save.
     plugin.check_env(settings={"elevenlabs_api_key": "sk_another"})
+    assert _offered(plugin) == ["eleven_multilingual_v2"]
+
+    _save_key(_private_data_dir, "sk_another")
     assert "eleven_v4" in _offered(plugin)
     assert "eleven_v4" in _offered(_restart())
+
+
+@pytest.mark.parametrize("note", ["धीरे से बोलो", "cafe\u0301 voice"])
+def test_a_note_keeps_its_combining_marks(api, mp3_bytes, tmp_path, note):
+    (body,) = _sent(api, mp3_bytes, tmp_path, {"acting_note": note}, "eleven_v4")
+    assert body["text"] == f"[{unicodedata.normalize('NFC', note)}] Did you hear that?"
+
+
+@pytest.mark.parametrize("pace, tag", [("90", "[slowly]"), ("110", "[quickly]"), ("+10", "[quickly]"), ("1.5", "[quickly]"), ("0.9", "[slowly]")])
+def test_a_bare_pace_number_is_a_percent_from_ten_up(api, mp3_bytes, tmp_path, pace, tag):
+    (body,) = _sent(api, mp3_bytes, tmp_path, {"delivery": {"pace": pace}}, "eleven_v4")
+    assert body["text"] == f"{tag} Did you hear that?"
+
+
+def test_the_manifest_says_intensity_is_not_acted():
+    manifest = json.loads((plugin_dir() / "manifest.json").read_text())
+    assert "intensity" in manifest["behavior"]["cue_unsupported"]

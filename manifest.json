@@ -36,7 +36,7 @@
     "supports_emotion_style": true,
     "supports_prosody": true,
     "supports_break": true,
-    "cue_unsupported": ["pitch", "volume_number", "emotion_number"],
+    "cue_unsupported": ["pitch", "volume_number", "emotion_number", "intensity"],
     "cue_models": {
       "setting": "model",
       "values": ["eleven_v4", "eleven_v4_turbo", "eleven_v3"],
