@@ -65,6 +65,17 @@ from tts_engines.tts_elevenlabs.plugin.core import implementation as impl  # noq
 
 
 @pytest.fixture(autouse=True)
+def _private_data_dir(monkeypatch, tmp_path):
+    """Keeps what the engine saves inside the test's own folder."""
+    from studio_plugin_sdk import StudioPluginContext
+
+    data = tmp_path / "plugin_data"
+    data.mkdir()
+    monkeypatch.setattr(StudioPluginContext, "get_plugin_data_dir", lambda self, engine_id=None: str(data))
+    return data
+
+
+@pytest.fixture(autouse=True)
 def _fresh_model_cache():
     impl.forget_models()
     yield

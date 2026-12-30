@@ -16,7 +16,7 @@
       "type": "string",
       "title": "Model",
       "description": "ElevenLabs model used for synthesis. After you verify the engine, this lists the models your key can use.",
-      "enum": ["eleven_multilingual_v2", "eleven_turbo_v2_5", "eleven_flash_v2_5"],
+      "enum": ["eleven_multilingual_v2", "eleven_v4", "eleven_v4_turbo", "eleven_v3", "eleven_turbo_v2_5", "eleven_flash_v2_5"],
       "default": "eleven_multilingual_v2",
       "x-ui": {
         "hide_when_unverified": true

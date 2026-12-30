@@ -7,7 +7,7 @@
   "event_envelope_version": "1.0",
   "engine_id": "elevenlabs",
   "display_name": "ElevenLabs",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "min_studio": "2.0.0",
   "entry_class": "interface:ElevenLabsPlugin",
   "app_adapter_class": "ElevenLabsVoiceEngine",
@@ -31,7 +31,26 @@
     "synthesis_settings": ["model"],
     "max_concurrent_workers": 1,
     "text_chunk_limit": 2500,
-    "text_split_target": 2000
+    "text_split_target": 2000,
+    "export_format": "elevenlabs_text",
+    "supports_emotion_style": true,
+    "supports_prosody": true,
+    "supports_break": true,
+    "cue_unsupported": ["pitch", "volume_number", "emotion_number", "intensity"],
+    "cue_models": {
+      "setting": "model",
+      "values": ["eleven_v4", "eleven_v4_turbo", "eleven_v3"],
+      "recommended": "eleven_v4",
+      "recommended_label": "Eleven v4",
+      "labels": {
+        "eleven_v4": "Eleven v4",
+        "eleven_v4_turbo": "Eleven v4 Turbo",
+        "eleven_v3": "Eleven v3",
+        "eleven_multilingual_v2": "Multilingual v2",
+        "eleven_turbo_v2_5": "Turbo v2.5",
+        "eleven_flash_v2_5": "Flash v2.5"
+      }
+    }
   },
   "local": false,
   "cloud": true,

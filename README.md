@@ -62,3 +62,11 @@ of this repo, point `STUDIO_SDK_PATH` at a directory that contains the
 pip install pytest httpx
 STUDIO_SDK_PATH=/path/to/audiobook-factory pytest tests
 ```
+
+## Performance cues
+
+On Eleven v4, v4 Turbo and v3, a line's cue is sent as audio tags before the words, for example `[whispers] Did you hear that?`. Pauses become `[short pause]` (under 700 ms) or `[long pause]`. Pitch has no tag and is left out. Other models get the plain text. How well a tag works depends on the voice.
+
+A typed pace such as `0.9x`, `90%` or `+10%` is sent as `[slowly]` or `[quickly]`. A number with no sign after it is a percent from 10 up (`90` means `90%`) and a multiplier below 10 (`1.5` means `1.5x`). Emotion intensity has no tag and is left out. A typed volume or emotion that is a number has no tag; the manifest lists those in `cue_unsupported` so Studio can say so.
+
+The models a key can use are learned when the engine passes its test and saved in the engine's data folder (ids and request limits only). Saving a different key drops the list.
